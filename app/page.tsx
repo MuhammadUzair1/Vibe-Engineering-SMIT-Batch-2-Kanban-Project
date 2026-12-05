@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { KanbanBoard } from "@/components/KanbanBoard";
 
 export default function Home() {
-  return <KanbanBoard />;
+  return (
+    <Suspense>
+      <KanbanBoard />
+    </Suspense>
+  );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useReducer, useState, useEffect, useMemo } from "react";
+import { use, useReducer, useState, useEffect, useMemo } from "react";
+import { browser } from "react-dom";
 import {
   CollisionDetection,
   DndContext,
@@ -16,11 +17,13 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { Moon, Plus, Sun } from "lucide-react";
+import { Moon, Plus, RotateCcw, Sun } from "lucide-react";
 import { boardReducer, findColumnIdByCardId } from "@/lib/board-reducer";
 import { INITIAL_BOARD_STATE } from "@/lib/seed-data";
-import { Card, ColumnId } from "@/lib/types";
+import { CardFilters, EMPTY_FILTERS, hasActiveFilters, matchesFilters } from "@/lib/card-utils";
+import { BoardState, Card, ColumnId } from "@/lib/types";
 import { AddCardModal } from "./AddCardModal";
+import { BoardToolbar } from "./BoardToolbar";
 import { CardBody } from "./KanbanCard";
 import { KanbanColumn } from "./KanbanColumn";
 
@@ -30,8 +33,17 @@ const collisionDetection: CollisionDetection = (args) => {
   return hits.length > 0 ? hits : closestCorners(args);
 };
 
+export const STORAGE_KEY = "meridian-board";
+
+function loadBoard(): BoardState {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  return saved ? JSON.parse(saved) : INITIAL_BOARD_STATE;
+}
+
 export function KanbanBoard() {
-  const [board, dispatch] = useReducer(boardReducer, INITIAL_BOARD_STATE);
+  use(browser("The board is saved in localStorage and due dates depend on today."));
+  const [board, dispatch] = useReducer(boardReducer, undefined, loadBoard);
+  const [filters, setFilters] = useState<CardFilters>(EMPTY_FILTERS);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [isDark, setIsDark] = useState(false);
   const [modalColumnId, setModalColumnId] = useState<ColumnId | null>(null);
@@ -40,6 +52,10 @@ export function KanbanBoard() {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);
   }, [isDark]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(board));
+  }, [board]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -80,6 +96,31 @@ export function KanbanBoard() {
     }
     return Array.from(unique);
   }, [board.columns]);
+
+  const isFiltered = hasActiveFilters(filters);
+
+  const visibleCards = useMemo(
+    () =>
+      new Map(
+        board.columns.map((column) => [
+          column.id,
+          column.cards.filter((card) => matchesFilters(card, filters)),
+        ])
+      ),
+    [board.columns, filters]
+  );
+
+  const visibleCount = Array.from(visibleCards.values()).reduce(
+    (sum, cards) => sum + cards.length,
+    0
+  );
+
+  function handleReset() {
+    if (window.confirm("Reset the board to the demo data? Your changes will be lost.")) {
+      dispatch({ type: "RESET" });
+      setFilters(EMPTY_FILTERS);
+    }
+  }
 
   function resolveColumnId(id: string): ColumnId | null {
     return columnIds.has(id) ? (id as ColumnId) : findColumnIdByCardId(board, id);
@@ -148,7 +189,7 @@ export function KanbanBoard() {
                 </span>
               </div>
               <p className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
-                Single-board project flow. Click any column title to rename.
+                Changes are saved in this browser. Click any column title to rename.
               </p>
             </div>
           </div>
@@ -161,6 +202,17 @@ export function KanbanBoard() {
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               New Card
+            </button>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              aria-label="Reset board"
+              title="Reset board to demo data"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-rose-300 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-rose-400/60 dark:hover:text-rose-300"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Reset board</span>
             </button>
 
             <button
@@ -186,6 +238,14 @@ export function KanbanBoard() {
       </header>
 
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6">
+        <BoardToolbar
+          filters={filters}
+          assignees={suggestedAssignees}
+          visibleCount={visibleCount}
+          totalCount={totalCards}
+          onChange={setFilters}
+        />
+
         <DndContext
           sensors={sensors}
           collisionDetection={collisionDetection}
@@ -199,6 +259,8 @@ export function KanbanBoard() {
               <KanbanColumn
                 key={column.id}
                 column={column}
+                cards={visibleCards.get(column.id)!}
+                isFiltered={isFiltered}
                 isDropTarget={activeCardId !== null && overColumnId === column.id}
                 onRename={(columnId, title) =>
                   dispatch({ type: "RENAME_COLUMN", columnId, title })

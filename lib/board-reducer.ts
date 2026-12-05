@@ -1,4 +1,5 @@
-import { BoardState, Card, ColumnId } from "./types";
+import { INITIAL_BOARD_STATE } from "./seed-data";
+import { BoardState, Card, ColumnId, Priority } from "./types";
 
 export type BoardAction =
   | { type: "RENAME_COLUMN"; columnId: ColumnId; title: string }
@@ -8,6 +9,8 @@ export type BoardAction =
       title: string;
       details: string;
       assignee: string;
+      priority: Priority;
+      dueDate?: string;
       id?: string;
     }
   | { type: "DELETE_CARD"; columnId: ColumnId; cardId: string }
@@ -17,11 +20,12 @@ export type BoardAction =
       sourceColumnId: ColumnId;
       targetColumnId: ColumnId;
       targetIndex?: number;
-    };
+    }
+  | { type: "RESET" };
 
 /**
  * Pure reducer handling all board mutations: column renaming, card creation,
- * card deletion, and drag-and-drop card movement within or across columns.
+ * card deletion, drag-and-drop card movement, and resetting to the demo data.
  */
 export function boardReducer(state: BoardState, action: BoardAction): BoardState {
   switch (action.type) {
@@ -49,6 +53,8 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
         title: trimmedTitle,
         details: action.details.trim(),
         assignee: trimmedAssignee,
+        priority: action.priority,
+        dueDate: action.dueDate || undefined,
       };
       return {
         ...state,
@@ -128,6 +134,9 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
         }),
       };
     }
+
+    case "RESET":
+      return INITIAL_BOARD_STATE;
   }
 }
 

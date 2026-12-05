@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Pencil, Plus } from "lucide-react";
-import { Column, ColumnId } from "@/lib/types";
+import { Card, Column, ColumnId } from "@/lib/types";
 import { KanbanCard } from "./KanbanCard";
 
 const COLUMN_ACCENTS: Record<ColumnId, string> = {
@@ -17,6 +17,9 @@ const COLUMN_ACCENTS: Record<ColumnId, string> = {
 
 interface KanbanColumnProps {
   column: Column;
+  /** The column's cards that pass the active search and filters. */
+  cards: Card[];
+  isFiltered: boolean;
   isDropTarget: boolean;
   onRename: (columnId: ColumnId, title: string) => void;
   onDeleteCard: (columnId: ColumnId, cardId: string) => void;
@@ -25,6 +28,8 @@ interface KanbanColumnProps {
 
 export function KanbanColumn({
   column,
+  cards,
+  isFiltered,
   isDropTarget,
   onRename,
   onDeleteCard,
@@ -117,7 +122,7 @@ export function KanbanColumn({
           )}
 
           <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-slate-200/80 px-1.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-            {column.cards.length}
+            {cards.length}
           </span>
         </div>
 
@@ -133,11 +138,11 @@ export function KanbanColumn({
 
       <div className="flex flex-1 flex-col gap-2.5 px-3 pb-3">
         <SortableContext
-          items={column.cards.map((card) => card.id)}
+          items={cards.map((card) => card.id)}
           strategy={verticalListSortingStrategy}
         >
-          {column.cards.length > 0 ? (
-            column.cards.map((card) => (
+          {cards.length > 0 ? (
+            cards.map((card) => (
               <KanbanCard
                 key={card.id}
                 card={card}
@@ -147,7 +152,7 @@ export function KanbanColumn({
             ))
           ) : (
             <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-300/80 p-4 text-center text-xs text-slate-400 dark:border-slate-700/80 dark:text-slate-500">
-              Drop card here
+              {isFiltered ? "No matching cards" : "Drop card here"}
             </div>
           )}
         </SortableContext>

@@ -50,6 +50,8 @@ describe("boardReducer", () => {
       title: "  Write migration guide  ",
       details: "  Document upgrade steps for v2 clients.  ",
       assignee: "  Priya Nair  ",
+      priority: "high",
+      dueDate: "2026-12-24",
       id: "card-custom-1",
     });
 
@@ -60,7 +62,33 @@ describe("boardReducer", () => {
       title: "Write migration guide",
       details: "Document upgrade steps for v2 clients.",
       assignee: "Priya Nair",
+      priority: "high",
+      dueDate: "2026-12-24",
     });
+  });
+
+  it("stores no due date when it is left empty", () => {
+    const next = boardReducer(INITIAL_BOARD_STATE, {
+      type: "ADD_CARD",
+      columnId: "todo",
+      title: "No deadline",
+      details: "",
+      assignee: "Maya Lin",
+      priority: "low",
+      dueDate: "",
+    });
+    const added = next.columns.find((c) => c.id === "todo")!.cards.at(-1)!;
+    expect(added.dueDate).toBeUndefined();
+    expect(added.priority).toBe("low");
+  });
+
+  it("resets the board to the demo data", () => {
+    const changed = boardReducer(INITIAL_BOARD_STATE, {
+      type: "DELETE_CARD",
+      columnId: "done",
+      cardId: "card-8",
+    });
+    expect(boardReducer(changed, { type: "RESET" })).toBe(INITIAL_BOARD_STATE);
   });
 
   it("ignores adding a card when title or assignee is blank", () => {
@@ -70,6 +98,7 @@ describe("boardReducer", () => {
       title: "   ",
       details: "Details",
       assignee: "Maya Lin",
+      priority: "medium",
     });
     expect(missingTitle).toBe(INITIAL_BOARD_STATE);
 
@@ -79,6 +108,7 @@ describe("boardReducer", () => {
       title: "Valid task",
       details: "Details",
       assignee: "  ",
+      priority: "medium",
     });
     expect(missingAssignee).toBe(INITIAL_BOARD_STATE);
   });

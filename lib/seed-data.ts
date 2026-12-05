@@ -1,4 +1,11 @@
+import { toISODate } from "./card-utils";
 import { BoardState } from "./types";
+
+function daysFromToday(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return toISODate(date);
+}
 
 export const INITIAL_BOARD_STATE: BoardState = {
   columns: [
@@ -12,6 +19,7 @@ export const INITIAL_BOARD_STATE: BoardState = {
           details:
             "Review burst allowances on public webhook endpoints and align documentation with gateway limits.",
           assignee: "Maya Lin",
+          priority: "medium",
         },
         {
           id: "card-2",
@@ -19,6 +27,8 @@ export const INITIAL_BOARD_STATE: BoardState = {
           details:
             "Standardize naming conventions for client-side interaction events before Q4 instrumentation.",
           assignee: "Devon Brooks",
+          priority: "low",
+          dueDate: daysFromToday(14),
         },
       ],
     },
@@ -32,6 +42,8 @@ export const INITIAL_BOARD_STATE: BoardState = {
           details:
             "Adjust line-item column widths and tax summary alignment for multi-currency enterprise statements.",
           assignee: "Elena Rostova",
+          priority: "high",
+          dueDate: daysFromToday(-2),
         },
         {
           id: "card-4",
@@ -39,6 +51,8 @@ export const INITIAL_BOARD_STATE: BoardState = {
           details:
             "Move build pipeline runners to Node 24 LTS image and verify cache restoration times.",
           assignee: "Liam Vance",
+          priority: "medium",
+          dueDate: daysFromToday(5),
         },
       ],
     },
@@ -52,6 +66,8 @@ export const INITIAL_BOARD_STATE: BoardState = {
           details:
             "Support high-contrast day and night palettes across board surfaces, cards, and interactive controls.",
           assignee: "Priya Nair",
+          priority: "high",
+          dueDate: daysFromToday(0),
         },
         {
           id: "card-6",
@@ -59,6 +75,8 @@ export const INITIAL_BOARD_STATE: BoardState = {
           details:
             "Tune pointer activation distance so card actions stay responsive without accidental drag triggers.",
           assignee: "Maya Lin",
+          priority: "medium",
+          dueDate: daysFromToday(3),
         },
       ],
     },
@@ -72,6 +90,8 @@ export const INITIAL_BOARD_STATE: BoardState = {
           details:
             "Shorten setup instructions to three actionable steps and verify responsive wrapping on tablet.",
           assignee: "Devon Brooks",
+          priority: "low",
+          dueDate: daysFromToday(-1),
         },
       ],
     },
@@ -85,6 +105,8 @@ export const INITIAL_BOARD_STATE: BoardState = {
           details:
             "Finalize Indigo, Teal, and Amber contrast ratios to pass WCAG AA across light and dark modes.",
           assignee: "Elena Rostova",
+          priority: "high",
+          dueDate: daysFromToday(-6),
         },
         {
           id: "card-9",
@@ -92,6 +114,7 @@ export const INITIAL_BOARD_STATE: BoardState = {
           details:
             "Add baseline browser verification for core board interactions and keyboard navigation.",
           assignee: "Liam Vance",
+          priority: "low",
         },
       ],
     },

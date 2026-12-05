@@ -48,7 +48,7 @@ test.describe("Meridian Kanban Board", () => {
       .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-testid")));
   }
 
-  test("loads with five fixed columns, dummy cards, and no out-of-scope controls", async ({
+  test("loads with five fixed columns, dummy cards, and no archive or login", async ({
     page,
   }) => {
     await expect(page.getByRole("heading", { name: "Meridian" })).toBeVisible();
@@ -69,7 +69,8 @@ test.describe("Meridian Kanban Board", () => {
     }
 
     await expect(page.getByText("Audit API rate-limiting thresholds")).toBeVisible();
-    await expect(page.getByPlaceholder(/search/i)).toHaveCount(0);
+    await expect(page.getByTestId("card-card-3")).toContainText("high");
+    await expect(page.getByTestId("card-card-3")).toContainText("Overdue");
     await expect(page.getByRole("button", { name: /archive/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /login|sign in/i })).toHaveCount(0);
   });
@@ -172,18 +173,79 @@ test.describe("Meridian Kanban Board", () => {
     await expect(html).not.toHaveClass(/dark/);
   });
 
-  test("does not persist changes across page reload", async ({ page }) => {
+  test("saves changes in the browser across page reloads", async ({ page }) => {
     const backlogCol = page.getByTestId("column-backlog");
     await backlogCol.getByRole("button", { name: "Rename Backlog column" }).click();
-    const renameInput = backlogCol.getByLabel("Column name");
-    await renameInput.fill("Ephemeral");
-    await renameInput.press("Enter");
-    await expect(backlogCol.getByRole("heading", { name: "Ephemeral" })).toBeVisible();
+    await backlogCol.getByLabel("Column name").fill("Icebox");
+    await backlogCol.getByLabel("Column name").press("Enter");
+    await dragCardToTarget(page, "card-card-1", "column-done");
 
     await page.reload();
     await expect(
-      page.getByTestId("column-backlog").getByRole("heading", { name: "Backlog" })
+      page.getByTestId("column-backlog").getByRole("heading", { name: "Icebox" })
     ).toBeVisible();
+    await expect(page.getByTestId("column-done").getByTestId("card-card-1")).toBeVisible();
+  });
+
+  test("resets the board to demo data after confirming", async ({ page }) => {
+    await page
+      .getByRole("button", { name: "Delete Establish design system color tokens" })
+      .click();
+    await expect(page.getByText("8 Cards")).toBeVisible();
+
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await page.getByRole("button", { name: "Reset board" }).click();
+    await expect(page.getByText("8 Cards")).toBeVisible();
+
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Reset board" }).click();
+    await expect(page.getByText("9 Cards")).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText("9 Cards")).toBeVisible();
+  });
+
+  test("searches and filters cards, then clears filters", async ({ page }) => {
+    await page.getByLabel("Search cards").fill("pipeline");
+    await expect(page.locator("[data-testid^='card-card-']")).toHaveCount(1);
+    await expect(page.getByTestId("card-card-4")).toBeVisible();
+    await expect(page.getByText("Showing 1 of 9")).toBeVisible();
+
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(page.locator("[data-testid^='card-card-']")).toHaveCount(9);
+
+    await page.getByLabel("Filter by priority").selectOption("high");
+    await expect(page.getByText("Showing 3 of 9")).toBeVisible();
+    await page.getByLabel("Filter by assignee").selectOption("Priya Nair");
+    await expect(page.locator("[data-testid^='card-card-']")).toHaveCount(1);
+    await expect(page.getByTestId("card-card-5")).toBeVisible();
+    await expect(page.getByTestId("column-done").getByText("No matching cards")).toBeVisible();
+  });
+
+  test("drags a card while a filter is active", async ({ page }) => {
+    await page.getByLabel("Filter by priority").selectOption("high");
+    await dragCardToTarget(page, "card-card-3", "column-in-review");
+    await expect(page.getByTestId("column-in-review").getByTestId("card-card-3")).toBeVisible();
+
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect
+      .poll(() => cardIds(page, "in-review"))
+      .toEqual(["card-card-7", "card-card-3"]);
+  });
+
+  test("creates a card with priority and due date", async ({ page }) => {
+    await page.getByRole("button", { name: "New Card" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Title").fill("Rotate signing keys");
+    await dialog.getByLabel("Responsible Person").fill("Sam Ortiz");
+    await dialog.getByRole("button", { name: "low" }).click();
+    await dialog.getByLabel("Due Date").fill("2020-01-15");
+    await dialog.getByRole("button", { name: "Create card" }).click();
+
+    const card = page.getByTestId("column-todo").locator("[data-testid^='card-']").last();
+    await expect(card).toContainText("Rotate signing keys");
+    await expect(card).toContainText("low");
+    await expect(card).toContainText("Overdue Jan 15");
   });
 
   test("reorders cards within a column", async ({ page }) => {
