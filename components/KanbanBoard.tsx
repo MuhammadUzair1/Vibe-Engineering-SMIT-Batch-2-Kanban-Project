@@ -1,7 +1,6 @@
 "use client";
 
-import { use, useReducer, useState, useEffect, useMemo } from "react";
-import { browser } from "react-dom";
+import { useReducer, useState, useEffect, useMemo, useRef } from "react";
 import {
   CollisionDetection,
   DndContext,
@@ -33,16 +32,14 @@ const collisionDetection: CollisionDetection = (args) => {
   return hits.length > 0 ? hits : closestCorners(args);
 };
 
-export const STORAGE_KEY = "meridian-board";
-
-function loadBoard(): BoardState {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  return saved ? JSON.parse(saved) : INITIAL_BOARD_STATE;
+interface KanbanBoardProps {
+  initialBoard?: BoardState;
+  onChange?: (board: BoardState) => void;
 }
 
-export function KanbanBoard() {
-  use(browser("The board is saved in localStorage and due dates depend on today."));
-  const [board, dispatch] = useReducer(boardReducer, undefined, loadBoard);
+export function KanbanBoard({ initialBoard, onChange }: KanbanBoardProps) {
+  const [board, dispatch] = useReducer(boardReducer, initialBoard ?? INITIAL_BOARD_STATE);
+  const hasMounted = useRef(false);
   const [filters, setFilters] = useState<CardFilters>(EMPTY_FILTERS);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [isDark, setIsDark] = useState(false);
@@ -54,8 +51,9 @@ export function KanbanBoard() {
   }, [isDark]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(board));
-  }, [board]);
+    if (hasMounted.current) onChange?.(board);
+    hasMounted.current = true;
+  }, [board, onChange]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -189,7 +187,7 @@ export function KanbanBoard() {
                 </span>
               </div>
               <p className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
-                Changes are saved in this browser. Click any column title to rename.
+                Changes are saved securely to your workspace. Click any column title to rename.
               </p>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { KanbanBoard, STORAGE_KEY } from "@/components/KanbanBoard";
+import { KanbanBoard } from "@/components/KanbanBoard";
 
 describe("KanbanBoard", () => {
   beforeEach(() => {
@@ -142,19 +142,17 @@ describe("KanbanBoard", () => {
     expect(screen.getByText("9 Cards")).toBeInTheDocument();
   });
 
-  it("saves the board in localStorage and restores it on the next visit", async () => {
+  it("notifies the persistence layer after a board mutation", async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<KanbanBoard />);
+    const onChange = vi.fn();
+    render(<KanbanBoard onChange={onChange} />);
 
     await user.click(
       screen.getByRole("button", { name: "Delete Establish design system color tokens" })
     );
-    expect(localStorage.getItem(STORAGE_KEY)).not.toContain("card-8");
-    unmount();
-
-    render(<KanbanBoard />);
-    expect(screen.getByText("8 Cards")).toBeInTheDocument();
-    expect(screen.queryByText("Establish design system color tokens")).toBeNull();
+    expect(onChange).toHaveBeenCalled();
+    expect(onChange.mock.calls.at(-1)?.[0].columns.find((column: { id: string }) => column.id === "done").cards)
+      .not.toEqual(expect.arrayContaining([expect.objectContaining({ id: "card-8" })]));
   });
 
   it("resets the board to the demo data after confirmation", async () => {
